@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Transforme seu Vídeo em HTML</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; }
+  </style>
+
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="max-w-xl w-full bg-white rounded-xl shadow-lg p-6 space-y-6">
+    <h1 class="text-3xl font-bold text-center text-indigo-600">
+      Transforme seu Vídeo em HTML
+    </h1>
+    <p class="text-gray-600 text-center">
+      Selecione um vídeo da sua galeria, veja a pré‑visualização e gere um arquivo HTML que já contém o vídeo incorporado.
+    </p>
+
+    <!-- Botão de escolha de vídeo -->
+    <div class="flex flex-col items-center space-y-3">
+      <label for="videoInput"
+             class="inline-flex items-center gap-2 cursor-pointer bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 transition">
+        📁 Escolher vídeo
+      </label>
+      <input id="videoInput" type="file" accept="video/*" class="sr-only">
+      <span id="fileName" class="text-sm text-gray-500"></span>
+    </div>
+
+    <!-- Pré‑visualização -->
+    <div id="previewContainer" class="hidden">
+      <video id="videoPreview" controls class="w-full rounded-md shadow-sm"></video>
+    </div>
+
+    <!-- Botão de geração -->
+    <div class="flex justify-center">
+      <button id="generateBtn"
+              class="bg-indigo-600 text-white px-6 py-2 rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              disabled>
+        📄 Gerar HTML
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast de confirmação -->
+  <div id="toast"
+       class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-4 py-2 rounded-md shadow-lg opacity-0 transition-opacity duration-300 pointer-events-none"
+       role="alert"
+       aria-live="assertive"></div>
+
+  <script>
+    // UI elements
+    const videoInput       = document.getElementById('videoInput');
+    const fileNameSpan     = document.getElementById('fileName');
+    const previewContainer = document.getElementById('previewContainer');
+    const videoPreview     = document.getElementById('videoPreview');
+    const generateBtn      = document.getElementById('generateBtn');
+    const toast            = document.getElementById('toast');
+
+    let videoDataURL = '';
+    let videoMime    = '';
+
+    // Fallback: ao clicar no label, disparar o input (caso o navegador não associe automaticamente)
+    document.querySelector('label[for="videoInput"]').addEventListener('click', () => {
+      videoInput.click();
+    });
+
+    // Quando o usuário escolher um arquivo
+    videoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      fileNameSpan.textContent = file.name;
+      videoMime = file.type || 'video/mp4';
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        videoDataURL = reader.result; // já inclui "data:video/...;base64,..."
+        videoPreview.src = videoDataURL;
+        previewContainer.classList.remove('hidden');
+        generateBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Exibir toast temporário
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('opacity-100');
+      setTimeout(() => toast.classList.remove('opacity-100'), 3000);
+    }
+
+    // Gera o HTML com o vídeo embutido e inicia download
+    generateBtn.addEventListener('click', () => {
+      if (!videoDataURL) return;
+
+      const htmlContent = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Meu Vídeo</title>
+  <style>
+    body{margin:0;display:flex;justify-content:center;align-items:center;height:100vh;background:#111;color:#fff}
+    video{max-width:100%;height:auto;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5)}
+  </style>
+</head>
+<body>
+  <video controls>
+    <source src="${videoDataURL}" type="${videoMime}">
+    Seu navegador não suporta o elemento video.
+  </video>
+</body>
+</html>`;
+
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'video.html';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      showToast('HTML gerado e download iniciado ✅');
+    });
+
+    // Registro opcional do Service Worker (PWA)
+    try {
+      if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js')
+          .then(() => console.log('Service Worker registrado.'))
+          .catch(err => console.warn('Falha ao registrar Service Worker:', err));
+      }
+    } catch (e) {
+      console.error('Erro ao registrar Service Worker:', e);
+    }
+  </script>
+</body>
+</html>
